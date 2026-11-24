@@ -124,6 +124,7 @@
 | `test_debug_all` | Debug every test in the solution |
 | `test_debug_selected` | Debug specific tests by their Test Explorer IDs |
 | `test_list` | List discovered tests, including the IDs needed for selected runs |
+| `test_result_details` | Get outcomes grouped by test, with source file and line, failure details, and optional output |
 | `test_results` | Get structured results, including failure messages and stack traces |
 | `test_run` | Run the tests in a single class or method |
 | `test_run_all` | Run every test in the solution |
