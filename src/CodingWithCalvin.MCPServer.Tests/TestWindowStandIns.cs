@@ -13,7 +13,8 @@ using System.Threading.Tasks;
 // reflectively, and these declarations let the tests drive that path without Visual Studio.
 //
 // Shapes are transcribed from the shipped assembly and are identical in VS 2022 17.14 and
-// VS 2026 18.0. Only the members the interop touches are reproduced.
+// VS 2026 18.0. The ITestsService / ITest / IResult shapes (internal in the real assembly) were
+// transcribed from VS 2026 18.7. Only the members the interops touch are reproduced.
 namespace Microsoft.VisualStudio.TestWindow.Extensibility;
 
 public struct TestExplorerStats
@@ -93,6 +94,7 @@ public interface ITest
     string? FilePath { get; }
     int LineNumber { get; }
     string Source { get; }
+    TimeSpan Duration { get; }
     IEnumerable<IResult> Results { get; }
 }
 

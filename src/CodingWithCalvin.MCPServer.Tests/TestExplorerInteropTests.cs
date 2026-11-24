@@ -559,6 +559,7 @@ public class TestExplorerInteropTests
         public TestState State { get; set; }
         public bool Stale { get; set; }
         public bool IsCurrentlyRunning { get; set; }
+        public TimeSpan Duration { get; set; }
         public string? FilePath { get; set; }
         public int LineNumber { get; set; }
         public string Source { get; set; } = string.Empty;
