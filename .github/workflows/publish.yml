@@ -3,15 +3,26 @@ name: Publish to VS Marketplace
 on:
   workflow_dispatch:
 
-permissions:
-  contents: write
-  actions: read
-
 jobs:
-  publish:
+  release:
+    permissions:
+      contents: write
+      actions: read
     uses: CodingWithCalvin/.github/.github/workflows/vsix-publish.yml@main
     with:
       extension-name: MCPServer
       display-name: 'MCP Server'
       marketplace-id: CodingWithCalvin.VS-MCPServer
-    secrets: inherit
+      release-only: true
+
+  publish:
+    needs: release
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: CodingWithCalvin/.github/.github/actions/publish-vsix@main
+        with:
+          version: ${{ needs.release.outputs.version }}
+          vsix-file: ${{ needs.release.outputs.vsix-file }}
