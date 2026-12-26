@@ -92,8 +92,8 @@ public interface IVisualStudioService
     Task<TestResultsReport> GetTestResultsAsync(TestResultsQuery query);
 
     // Terminal tools
-    Task<TerminalResult> CreateTerminalAsync(string? name, string? workingDirectory);
-    Task<TerminalResult> RunInTerminalAsync(string? terminalId, string? name, string? workingDirectory, string command, int waitMilliseconds);
+    Task<TerminalResult> CreateTerminalAsync(string? name, string? workingDirectory, bool activate = true);
+    Task<TerminalResult> RunInTerminalAsync(string? terminalId, string? name, string? workingDirectory, string command, int waitMilliseconds, bool activate = true);
     Task<TerminalListResult> GetTerminalsAsync();
     Task<bool> ShowTerminalAsync(string terminalId);
     Task<bool> CloseTerminalAsync(string terminalId);

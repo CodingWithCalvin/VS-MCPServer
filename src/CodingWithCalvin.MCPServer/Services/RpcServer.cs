@@ -312,10 +312,10 @@ public class RpcServer : IRpcServer, IVisualStudioRpc
     public Task<CoverageReportResult> GetCoverageReportAsync(string? coverageFile, string? detail, string? filter)
         => _vsService.GetCoverageReportAsync(coverageFile, detail, filter);
 
-    public Task<TerminalResult> CreateTerminalAsync(string? name, string? workingDirectory)
-        => _vsService.CreateTerminalAsync(name, workingDirectory);
-    public Task<TerminalResult> RunInTerminalAsync(string? terminalId, string? name, string? workingDirectory, string command, int waitMilliseconds)
-        => _vsService.RunInTerminalAsync(terminalId, name, workingDirectory, command, waitMilliseconds);
+    public Task<TerminalResult> CreateTerminalAsync(string? name, string? workingDirectory, bool activate = true)
+        => _vsService.CreateTerminalAsync(name, workingDirectory, activate);
+    public Task<TerminalResult> RunInTerminalAsync(string? terminalId, string? name, string? workingDirectory, string command, int waitMilliseconds, bool activate = true)
+        => _vsService.RunInTerminalAsync(terminalId, name, workingDirectory, command, waitMilliseconds, activate);
     public Task<TerminalListResult> GetTerminalsAsync() => _vsService.GetTerminalsAsync();
     public Task<bool> ShowTerminalAsync(string terminalId) => _vsService.ShowTerminalAsync(terminalId);
     public Task<bool> CloseTerminalAsync(string terminalId) => _vsService.CloseTerminalAsync(terminalId);

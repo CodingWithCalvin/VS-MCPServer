@@ -112,7 +112,8 @@ internal sealed class TerminalInterop : IDisposable
     internal async Task<TerminalCreateOutcome> CreateTerminalAsync(
         string? name,
         string? workingDirectory,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool activate = true)
     {
         var proxy = await AcquireProxyAsync(cancellationToken).ConfigureAwait(false);
         if (proxy == null)
@@ -124,7 +125,7 @@ internal sealed class TerminalInterop : IDisposable
         {
             try
             {
-                var terminal = await OpenTerminalAsync(proxy, name, workingDirectory, cancellationToken)
+                var terminal = await OpenTerminalAsync(proxy, name, workingDirectory, cancellationToken, activate)
                     .ConfigureAwait(false);
 
                 return terminal.Session == null
@@ -149,7 +150,8 @@ internal sealed class TerminalInterop : IDisposable
         string? workingDirectory,
         string command,
         CancellationToken cancellationToken,
-        int waitMilliseconds = 0)
+        int waitMilliseconds = 0,
+        bool activate = true)
     {
         if (string.IsNullOrWhiteSpace(command))
         {
@@ -183,7 +185,10 @@ internal sealed class TerminalInterop : IDisposable
                             + "Use terminal_create or terminal_run to open a terminal and reuse the identifier it returns.");
                     }
 
-                    await ShowCoreAsync(proxy, existingId, cancellationToken).ConfigureAwait(false);
+                    if (activate)
+                    {
+                        await ShowCoreAsync(proxy, existingId, cancellationToken).ConfigureAwait(false);
+                    }
 
                     if (!string.IsNullOrWhiteSpace(workingDirectory))
                     {
@@ -198,7 +203,7 @@ internal sealed class TerminalInterop : IDisposable
                         await ReadOutputAsync(session, baseline, waitMilliseconds).ConfigureAwait(false));
                 }
 
-                var terminal = await OpenTerminalAsync(proxy, name, workingDirectory, cancellationToken)
+                var terminal = await OpenTerminalAsync(proxy, name, workingDirectory, cancellationToken, activate)
                     .ConfigureAwait(false);
                 if (terminal.Session == null)
                 {
@@ -249,12 +254,13 @@ internal sealed class TerminalInterop : IDisposable
         TerminalProxy proxy,
         string? name,
         string? workingDirectory,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool activate)
     {
         var profile = await GetDefaultProfileAsync(proxy.Service, cancellationToken).ConfigureAwait(false);
         var developerEnvironment = IsDeveloperProfile(profile);
 
-        var terminalId = await CreateWindowAsync(proxy, name, workingDirectory, profile, cancellationToken)
+        var terminalId = await CreateWindowAsync(proxy, name, workingDirectory, profile, cancellationToken, activate)
             .ConfigureAwait(false);
         if (terminalId == null)
         {
@@ -284,7 +290,8 @@ internal sealed class TerminalInterop : IDisposable
         string? name,
         string? workingDirectory,
         object? profile,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool activate)
     {
         MethodInfo? method;
         object?[] arguments;
@@ -309,6 +316,7 @@ internal sealed class TerminalInterop : IDisposable
             SetProperty(options, "Name", name);
             SetProperty(options, "Profile", profile);
             SetProperty(options, "WorkingDirectory", workingDirectory);
+            SetProperty(options, "Focus", activate);
             arguments = new object?[] { cancellationToken, options };
         }
         else
@@ -332,7 +340,19 @@ internal sealed class TerminalInterop : IDisposable
         }
 
         var result = await InvokeAsync(method, proxy.Service, arguments).ConfigureAwait(false);
-        return result is Guid id ? id : null;
+        if (result is not Guid id)
+        {
+            return null;
+        }
+
+        // The VS 2022 API has no Focus option. Its non-activating show method is the
+        // closest available equivalent when creating a terminal in the background.
+        if (!activate && !proxy.UseTerminalWindowOptions)
+        {
+            await ShowNoActivateCoreAsync(proxy, id, cancellationToken).ConfigureAwait(false);
+        }
+
+        return id;
     }
 
     private async Task<object?> GetDefaultProfileAsync(object service, CancellationToken cancellationToken)
@@ -410,6 +430,28 @@ internal sealed class TerminalInterop : IDisposable
         catch (Exception ex)
         {
             // Failing to raise the window must not stop the command from being submitted.
+            VsixTelemetry.TrackException(ex);
+        }
+    }
+
+    private async Task ShowNoActivateCoreAsync(
+        TerminalProxy proxy,
+        Guid terminalId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var method = _serviceType!.GetMethod(
+                "ShowNoActivateAsync",
+                new[] { typeof(Guid), typeof(CancellationToken) });
+            if (method != null)
+            {
+                await InvokeAsync(method, proxy.Service, new object?[] { terminalId, cancellationToken })
+                    .ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
             VsixTelemetry.TrackException(ex);
         }
     }

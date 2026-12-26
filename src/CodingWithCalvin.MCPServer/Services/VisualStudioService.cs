@@ -3467,7 +3467,8 @@ public class VisualStudioService : IVisualStudioService, IDisposable
 
     public async Task<TerminalResult> CreateTerminalAsync(
         string? name,
-        string? workingDirectory)
+        string? workingDirectory,
+        bool activate = true)
     {
         using var activity = VsixTelemetry.Tracer.StartActivity("CreateTerminal");
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
@@ -3479,7 +3480,8 @@ public class VisualStudioService : IVisualStudioService, IDisposable
             var outcome = await Terminal.CreateTerminalAsync(
                 name,
                 resolvedDirectory,
-                CancellationToken.None);
+                CancellationToken.None,
+                activate);
 
             return ToTerminalResult(outcome, command: null, resolvedDirectory);
         }
@@ -3496,7 +3498,8 @@ public class VisualStudioService : IVisualStudioService, IDisposable
         string? name,
         string? workingDirectory,
         string command,
-        int waitMilliseconds)
+        int waitMilliseconds,
+        bool activate = true)
     {
         using var activity = VsixTelemetry.Tracer.StartActivity("RunInTerminal");
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
@@ -3515,7 +3518,8 @@ public class VisualStudioService : IVisualStudioService, IDisposable
                 directory,
                 command,
                 CancellationToken.None,
-                waitMilliseconds);
+                waitMilliseconds,
+                activate);
 
             return ToTerminalResult(outcome, command, directory);
         }

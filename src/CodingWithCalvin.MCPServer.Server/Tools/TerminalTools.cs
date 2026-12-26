@@ -25,7 +25,8 @@ public class TerminalTools
         [Description("Working directory for the command. Defaults to the directory containing the open solution when a new terminal is created; a reused terminal keeps its current directory unless this is set.")] string? workingDirectory = null,
         [Description("Caption for the terminal tab when a new terminal is created. Defaults to a Visual Studio generated name.")] string? name = null,
         [Description("Identifier of an existing terminal to reuse, from terminal_run, terminal_create or terminal_list. Omit to create a new terminal.")] string? terminalId = null,
-        [Description("Milliseconds to wait for terminal output before returning, 0-30000. Defaults to 500; raise it for commands that need longer to print. Use 0 to submit without waiting.")] int waitMilliseconds = 500)
+        [Description("Milliseconds to wait for terminal output before returning, 0-30000. Defaults to 500; raise it for commands that need longer to print. Use 0 to submit without waiting.")] int waitMilliseconds = 500,
+        [Description("Whether to bring the terminal into view and give it keyboard focus. Defaults to true for backward compatibility. Set to false to run in the background without activating the terminal.")] bool activate = true)
     {
         if (string.IsNullOrWhiteSpace(command))
         {
@@ -33,17 +34,18 @@ public class TerminalTools
         }
 
         var wait = Math.Clamp(waitMilliseconds, 0, 30000);
-        var result = await _rpcClient.RunInTerminalAsync(terminalId, name, workingDirectory, command, wait);
+        var result = await _rpcClient.RunInTerminalAsync(terminalId, name, workingDirectory, command, wait, activate);
         return JsonSerializer.Serialize(result, _jsonOptions);
     }
 
     [McpServerTool(Name = "terminal_create", Destructive = false)]
-    [Description("Open a new empty Visual Studio integrated terminal using the user's default terminal profile, without running anything in it. The terminal can later receive commands through terminal_run by passing its identifier. Use terminal_run instead to launch a command immediately.")]
+    [Description("Open a new empty Visual Studio integrated terminal using the user's default terminal profile, without running anything in it. The terminal can later receive commands through terminal_run by passing its identifier. Use terminal_run instead to launch a command immediately. Set activate to false to create it without taking keyboard focus.")]
     public async Task<string> CreateTerminalAsync(
         [Description("Caption for the terminal tab. Defaults to a Visual Studio generated name.")] string? name = null,
-        [Description("Working directory for the terminal. Defaults to the directory containing the open solution.")] string? workingDirectory = null)
+        [Description("Working directory for the terminal. Defaults to the directory containing the open solution.")] string? workingDirectory = null,
+        [Description("Whether to bring the new terminal into view and give it keyboard focus. Defaults to true for backward compatibility.")] bool activate = true)
     {
-        var result = await _rpcClient.CreateTerminalAsync(name, workingDirectory);
+        var result = await _rpcClient.CreateTerminalAsync(name, workingDirectory, activate);
         return JsonSerializer.Serialize(result, _jsonOptions);
     }
 

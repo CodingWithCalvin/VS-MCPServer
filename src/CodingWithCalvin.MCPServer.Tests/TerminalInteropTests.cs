@@ -132,6 +132,56 @@ public class TerminalInteropTests
     }
 
     [Fact]
+    public async Task RunInTerminal_WithTerminalIdAndActivateFalse_DoesNotShowTerminal()
+    {
+        var service = new StubTerminalService();
+        var interop = Build(service);
+        var created = await interop.CreateTerminalAsync("MCP", null, CancellationToken.None);
+
+        var outcome = await interop.RunInTerminalAsync(
+            created.TerminalId.ToString(), null, null, "echo background", CancellationToken.None,
+            activate: false);
+
+        Assert.True(outcome.Reused);
+        Assert.Null(service.LastShown);
+        Assert.Contains("echo background\r", await service.WaitForInputAsync(
+            text => text.Contains("echo background\r")));
+    }
+
+    [Fact]
+    public async Task CreateTerminal_WithActivateFalse_SetsWindowFocusFalse()
+    {
+        var service = new StubTerminalService();
+        var vsService = new StubVsTerminalService(service);
+        var interop = new TerminalInterop(
+            () => throw new InvalidOperationException("The broker path should not be used."),
+            DirectStandInAssembly,
+            _ => vsService);
+
+        var outcome = await interop.CreateTerminalAsync("MCP", null, CancellationToken.None, activate: false);
+
+        Assert.True(outcome.Created);
+        Assert.NotNull(service.LastWindowOptions);
+        Assert.False(service.LastWindowOptions!.Focus);
+        Assert.Null(service.LastNoActivateShown);
+        Assert.Equal(1, vsService.CreateCount);
+    }
+
+    [Fact]
+    public async Task CreateTerminal_WithActivateFalse_UsesNonActivatingShowOnVs2022()
+    {
+        var service = new StubTerminalService();
+        var interop = new TerminalInterop(
+            () => new StubServiceBroker(service),
+            BrokerStandInAssembly);
+
+        var outcome = await interop.CreateTerminalAsync("MCP", null, CancellationToken.None, activate: false);
+
+        Assert.True(outcome.Created);
+        Assert.Equal(outcome.TerminalId, service.LastNoActivateShown);
+    }
+
+    [Fact]
     public async Task RunInTerminal_WithoutWait_DoesNotReturnOutput()
     {
         var service = new StubTerminalService();
@@ -487,6 +537,8 @@ public class TerminalInteropTests
 
         internal Guid? LastShown { get; private set; }
 
+        internal Guid? LastNoActivateShown { get; private set; }
+
         internal Guid? LastClosed { get; private set; }
 
         internal int CloseAllCount { get; private set; }
@@ -597,6 +649,12 @@ public class TerminalInteropTests
         public Task ShowAsync(Guid terminalGuid, CancellationToken cancellationToken)
         {
             LastShown = terminalGuid;
+            return Task.CompletedTask;
+        }
+
+        public Task ShowNoActivateAsync(Guid terminalGuid, CancellationToken cancellationToken)
+        {
+            LastNoActivateShown = terminalGuid;
             return Task.CompletedTask;
         }
 
