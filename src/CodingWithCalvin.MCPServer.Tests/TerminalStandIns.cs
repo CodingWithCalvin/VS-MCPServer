@@ -49,6 +49,7 @@ public class TerminalWindowOptions
     public string? Name { get; set; }
     public ITerminalProfile? Profile { get; set; }
     public string? WorkingDirectory { get; set; }
+    public bool Focus { get; set; } = true;
 }
 
 public interface ITerminalService
@@ -67,6 +68,8 @@ public interface ITerminalService
     Task<IEnumerable<Guid>> GetTerminalGuidsAsync(CancellationToken cancellationToken);
 
     Task ShowAsync(Guid terminalGuid, CancellationToken cancellationToken);
+
+    Task ShowNoActivateAsync(Guid terminalGuid, CancellationToken cancellationToken);
 
     Task CloseAsync(Guid terminalGuid, CancellationToken cancellationToken);
 
